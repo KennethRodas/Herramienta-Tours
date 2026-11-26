@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import gsap from "gsap";
 import { seatStates } from "./boleto-strip";
 import { cx } from "./cx";
 
-// The moment the visitor gets their boleto: the departure's strip appears,
-// their boletos lift and tear off toward the ticket, the ticket drops into
-// place, and a few punch chads in the two inks fly out of it.
+// The moment the visitor gets their boleto: the departure's seats appear (same
+// colours as the seat bar: sand free, pale blue taken, cobalt theirs), their
+// seats lift and drop into the ticket, the ticket settles into place, and a few
+// punch chads in the two inks fly out of it.
 // Plays once (the page decides when); reduced motion skips straight to the end.
 
 interface Props {
@@ -74,12 +75,11 @@ export function TearOff({ play, capacity, othersTaken, mine, onReveal, onDone, c
                 key={i}
                 data-tear={c === "selected" ? "mine" : c}
                 className={cx(
-                  "ticket-notch block h-[46px] w-[30px] rounded-stub",
-                  c === "taken" && "bg-cobalt-600 opacity-20",
-                  c === "selected" && "bg-cobalt-950",
-                  c === "free" && "bg-cobalt-800",
+                  "block h-4 w-6 rounded-full",
+                  c === "taken" && "bg-cobalt-300",
+                  c === "selected" && "bg-cobalt-800",
+                  c === "free" && "bg-sand-300",
                 )}
-                style={{ "--n": "5px" } as CSSProperties}
               />
             ))}
           </div>

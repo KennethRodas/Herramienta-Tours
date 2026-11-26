@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ArrowDown } from "lucide-react";
 import type { MeetingPoint, Tour } from "@/lib/domain/types";
 import { DIFFICULTY_LABEL, DIFFICULTY_NOTE, DIFFICULTY_ORDER } from "@/content/catalog";
 import { PHOTO_CREDITS, type PhotoCredit } from "@/content/photo-credits";
@@ -6,7 +7,7 @@ import { formatDuration, formatKm, formatMeters, formatTime, formatUsd, svISO } 
 import { MeetingPointMap, RouteMap } from "@/components/map";
 import { buttonClass } from "@/components/ui/button";
 import { cx as cn } from "./cx";
-import { Field, PaperStyles, SplitTicket } from "./paper";
+import { Field, PaperStyles } from "./paper";
 import { Reveal } from "./reveal";
 
 // Server-rendered parts of /aventuras/[slug]: everything here comes from the
@@ -45,78 +46,88 @@ function DifficultyMeter({ level }: { level: Tour["difficulty"] }) {
   );
 }
 
+/**
+ * Top of /aventuras/[slug]: the route in 3D comes first. Phone: name and price,
+ * the 3D map, then the details. Desktop: the map on the left, the name and the
+ * details beside it.
+ */
 export function TourHeader({ tour, photo }: { tour: Tour; photo: PhotoCredit }) {
   return (
-    <header className="relative">
+    <header className="mx-auto w-full max-w-[1400px] px-(--gutter) pt-3 lg:pt-6">
       <PaperStyles />
-      <div className="relative mx-(--gutter) h-[28svh] min-h-48 overflow-hidden rounded-ticket bg-sand-300 sm:h-[42svh] lg:h-[64svh] lg:max-h-[720px]">
-        <Image
-          src={photo.src}
-          alt={photo.alt}
-          fill
-          priority
-          sizes="100vw"
-          className="bk-photo object-cover"
-          style={{ objectPosition: photo.height > photo.width ? "50% 62%" : "50% 50%" }}
-        />
-        <div className="absolute right-3 top-3 rounded-full bg-sand-50 px-3 py-1 text-cobalt-800">
-          <PhotoCreditLine photo={photo} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6">
+        <div className="flex items-end justify-between gap-4 lg:col-start-2 lg:row-start-1 lg:flex-col lg:items-start">
+          <div className="min-w-0">
+            <h1 className="font-display text-[min(var(--step-head),9vw)] font-bold uppercase leading-[0.9] tracking-[-0.015em] lg:text-[3.25rem]">
+              {tour.name}
+            </h1>
+            <p className="mt-2 text-small text-ink-soft">
+              {tour.region} · {DIFFICULTY_LABEL[tour.difficulty]}
+            </p>
+          </div>
+          <p className="flex shrink-0 flex-col items-end lg:items-start">
+            <span className="tabular font-display text-[2.5rem] font-bold leading-none lg:text-[3rem]">{formatUsd(tour.priceUsd)}</span>
+            <span className="text-small">por persona</span>
+          </p>
+          <a href="#salidas" className={buttonClass("primary", "lg", "hidden w-full justify-between lg:inline-flex")}>
+            Ver fechas y cupos
+            <ArrowDown aria-hidden className="size-5" strokeWidth={2.25} />
+          </a>
         </div>
-      </div>
 
-      <div className="relative mx-auto -mt-16 max-w-[1240px] px-(--gutter) lg:-mt-36">
-        <SplitTicket
-          as="article"
-          className="bk-rise"
-          stubWidth="20rem"
-          bodyClassName="px-5 pb-10 pt-7 sm:px-8 lg:px-12 lg:pb-12 lg:pt-11"
-          stubClassName="px-5 pb-6 pt-12 sm:px-8 lg:flex lg:flex-col lg:justify-between lg:px-9 lg:py-11"
-          body={
-            <>
-              <h1 className="font-display text-[min(var(--step-head),8.2vw)] font-bold uppercase leading-[0.9] tracking-[-0.015em] sm:text-head">
-                {tour.name}
-              </h1>
-              <dl className="mt-7 grid grid-cols-3 gap-x-4 gap-y-5 sm:gap-x-6 lg:mt-10 lg:gap-x-10">
-                <Field label="Dificultad" className="col-span-3">
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <DifficultyMeter level={tour.difficulty} />
-                    <span>{DIFFICULTY_LABEL[tour.difficulty]}</span>
-                    <span className="font-normal">{DIFFICULTY_NOTE[tour.difficulty]}</span>
-                  </span>
-                </Field>
-                <Field label="Duración">
-                  <span className="tabular">{formatDuration(tour.durationHours)}</span>
-                </Field>
-                <Field label="Distancia">
-                  <span className="tabular">{formatKm(tour.distanceKm)}</span>
-                </Field>
-                <Field label="Desnivel">
-                  <span className="tabular">{formatMeters(tour.elevationGainM)}</span>
-                </Field>
-                <Field label="Altitud máxima">
-                  <span className="tabular">{formatMeters(tour.maxAltitudeM)}</span>
-                </Field>
-                <Field label="Edad mínima">
-                  <span className="tabular">{tour.minAge} años</span>
-                </Field>
-                <Field label="Departamento">{tour.region}</Field>
-              </dl>
-            </>
-          }
-          stub={
-            <div className="flex items-end justify-between gap-4 lg:h-full lg:flex-col lg:items-start">
-              <p className="flex flex-col">
-                <span className="tabular font-display text-[min(var(--step-display),8.5rem)] font-bold leading-[0.8] tracking-[-0.02em]">
-                  {formatUsd(tour.priceUsd)}
-                </span>
-                <span className="mt-2 text-body">por persona</span>
-              </p>
-              <a href="#salidas" className={buttonClass("primary", "md", "w-auto lg:w-full")}>
-                Ver fechas
-              </a>
+        <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <RouteMap tour={tour} flyover className="h-[68svh] min-h-[520px] w-full lg:h-[min(78svh,780px)]" />
+        </div>
+
+        <div className="paper flex flex-col gap-6 rounded-ticket p-5 lg:col-start-2 lg:row-start-2 lg:self-start">
+          <figure className="flex flex-col gap-2">
+            <div className="relative aspect-[16/9] overflow-hidden rounded-field bg-sand-300">
+              <Image
+                src={photo.src}
+                alt={photo.alt}
+                fill
+                priority
+                sizes="(min-width: 1024px) 24rem, 100vw"
+                className="object-cover"
+                style={{ objectPosition: photo.height > photo.width ? "50% 62%" : "50% 50%" }}
+              />
             </div>
-          }
-        />
+            <figcaption>
+              <PhotoCreditLine photo={photo} className="text-ink-soft" />
+            </figcaption>
+          </figure>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+            <Field label="Dificultad" className="col-span-2">
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <DifficultyMeter level={tour.difficulty} />
+                <span>{DIFFICULTY_LABEL[tour.difficulty]}</span>
+                <span className="font-normal">{DIFFICULTY_NOTE[tour.difficulty]}</span>
+              </span>
+            </Field>
+            <Field label="Duración">
+              <span className="tabular">{formatDuration(tour.durationHours)}</span>
+            </Field>
+            <Field label="Distancia">
+              <span className="tabular">{formatKm(tour.distanceKm)}</span>
+            </Field>
+            <Field label="Desnivel">
+              <span className="tabular">{formatMeters(tour.elevationGainM)}</span>
+            </Field>
+            <Field label="Altitud máxima">
+              <span className="tabular">{formatMeters(tour.maxAltitudeM)}</span>
+            </Field>
+            <Field label="Edad mínima">
+              <span className="tabular">{tour.minAge} años</span>
+            </Field>
+            <Field label="Salida">
+              <span className="tabular">{formatTime(svISO("2026-01-01", tour.departureTime))}</span>
+            </Field>
+          </dl>
+          <a href="#salidas" className={buttonClass("primary", "lg", "w-full justify-between lg:hidden")}>
+            Ver fechas y cupos
+            <ArrowDown aria-hidden className="size-5" strokeWidth={2.25} />
+          </a>
+        </div>
       </div>
     </header>
   );
@@ -124,21 +135,16 @@ export function TourHeader({ tour, photo }: { tour: Tour; photo: PhotoCredit }) 
 
 export function RouteSection({ tour }: { tour: Tour }) {
   return (
-    <Reveal as="section" aria-labelledby="ruta" className="mx-auto grid w-full max-w-[1240px] grid-cols-[minmax(0,1fr)] gap-8 px-(--gutter) lg:grid-cols-12 lg:gap-10">
-      <div className="lg:col-span-5 lg:pt-2">
-        <h2 id="ruta" className="font-display text-head font-bold uppercase">
-          Ruta
-        </h2>
-        <p className="mt-5 max-w-[52ch] text-body leading-relaxed">{tour.description}</p>
-        <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
-          <Field label="Inicio">{tour.route.waypoints[0]?.name}</Field>
-          {tour.route.waypoints.length > 1 ? <Field label="Punto más alto">{highest(tour)}</Field> : null}
-        </dl>
-        <RoutePlates tour={tour} />
-      </div>
-      <div className="lg:col-span-7">
-        <RouteMap tour={tour} flyover className="h-[62svh] w-full overflow-hidden rounded-ticket lg:aspect-[7/5] lg:h-auto" />
-      </div>
+    <Reveal as="section" aria-labelledby="ruta" className="mx-auto w-full max-w-[1040px] px-(--gutter)">
+      <h2 id="ruta" className="font-display text-head font-bold uppercase">
+        Ruta
+      </h2>
+      <p className="mt-5 max-w-[62ch] text-body leading-relaxed">{tour.description}</p>
+      <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
+        <Field label="Inicio">{tour.route.waypoints[0]?.name}</Field>
+        {tour.route.waypoints.length > 1 ? <Field label="Punto más alto">{highest(tour)}</Field> : null}
+      </dl>
+      <RoutePlates tour={tour} />
     </Reveal>
   );
 }

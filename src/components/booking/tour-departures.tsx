@@ -84,9 +84,6 @@ function DepartureRow({ d, now }: { d: DepartureView; now: number }) {
         </p>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <BoletoStrip capacity={d.capacity} taken={d.seatsTaken} held={held} size="sm" />
-          <p className="text-body">
-            <span className="tabular font-semibold text-ink">{d.left}</span> de <span className="tabular">{d.capacity}</span> libres
-          </p>
         </div>
         <p className="tabular text-lead font-semibold sm:w-20 sm:text-right">{formatUsd(d.priceUsd)}</p>
       </div>

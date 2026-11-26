@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { BoletoStrip } from "@/components/booking/boleto-strip";
-import { NumberTicker } from "@/components/motion/number-ticker";
 import { ButtonLink } from "@/components/ui/button";
 import { BUSINESS, meetingPointById } from "@/content/catalog";
 import { BOOKING_CUTOFF_MS, isBookable } from "@/lib/domain/availability";
@@ -12,12 +11,12 @@ import { formatDayShort, formatRelativeDay, formatTime, formatUsd, waLink } from
 import { EASE_OUT } from "@/lib/ease";
 import { useDepartures, useHydrated, useNow, useTours } from "@/lib/sim/hooks";
 
-const SHOWN = 3;
+const SHOWN = 5;
 
 /**
- * The live part of the home page: the next three departures that still take
- * bookings, each with its strip of boletos (one per seat). Seats sold in any
- * other tab or by the simulation tear off here as they happen.
+ * The live part of the home page: the next departures that still take
+ * bookings, each with its free seats ("8 cupos libres de 12" and a bar).
+ * Seats sold by anyone show up here as they happen.
  */
 export function HeroDepartures() {
   const hydrated = useHydrated();
@@ -81,10 +80,7 @@ export function HeroDepartures() {
                   </span>
                 </span>
                 <span className="col-span-2 row-start-3 flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:flex-col lg:items-end lg:pt-0">
-                  <BoletoStrip size="sm" capacity={d.capacity} taken={d.seatsTaken} held={held} className="[&>div]:flex-nowrap" />
-                  <span className={d.left <= 3 ? "text-small font-bold" : "text-small"}>
-                    <NumberTicker value={d.left} /> de {d.capacity} libres
-                  </span>
+                  <BoletoStrip size="sm" capacity={d.capacity} taken={d.seatsTaken} held={held} className="w-40" />
                 </span>
                 <span className="col-start-2 row-start-1 text-right font-display text-lead font-bold leading-none tabular lg:col-start-4">
                   {formatUsd(d.priceUsd)}

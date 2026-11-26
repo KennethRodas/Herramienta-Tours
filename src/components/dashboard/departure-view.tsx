@@ -233,8 +233,7 @@ export function DepartureView({ id }: { id: string }) {
           <span className="font-semibold tabular">
             {dep.seatsTaken} de {dep.capacity}
           </span>{" "}
-          vendidos · {dep.left === 0 ? <span className="font-semibold text-destructive">sin cupos</span> : `quedan ${dep.left}`}
-          {held ? ` · ${held} apartados` : ""} · {plural(groups, "grupo", "grupos")}
+          vendidos{held ? ` · ${held} apartados` : ""} · {plural(groups, "grupo", "grupos")}
         </p>
       </section>
 

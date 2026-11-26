@@ -14,7 +14,7 @@ import { StatefulButton } from "@/components/motion/button";
 import { WheelPicker } from "@/components/motion/wheel-picker";
 import { buttonClass } from "@/components/ui/button";
 import { useTouchCapable } from "@/lib/hooks/use-touch-capable";
-import { BoletoStrip, StripKey } from "./boleto-strip";
+import { BoletoStrip } from "./boleto-strip";
 import { fieldId, seatsLeftText, type BookingFlow, type Closed, type FieldKey, type Step } from "./booking-flow";
 import { cx } from "./cx";
 import { NotesField, Note, PayChoice, PhoneField, Shake, TextField } from "./fields";
@@ -136,8 +136,7 @@ function StepTabs({ flow }: { flow: BookingFlow }) {
 
 function GroupView({ flow }: { flow: BookingFlow }) {
   const touch = useTouchCapable();
-  const { dep, size, maxParty, available, othersHeld } = flow;
-  const free = Math.max(0, available - size);
+  const { dep, size, maxParty, othersHeld } = flow;
   const atMax = size >= maxParty;
   const options = Array.from({ length: Math.max(1, maxParty) }, (_, i) => String(i + 1));
 
@@ -186,8 +185,7 @@ function GroupView({ flow }: { flow: BookingFlow }) {
       </div>
 
       <div>
-        <BoletoStrip capacity={dep.capacity} taken={dep.seatsTaken} held={othersHeld} selected={size} onPick={flow.pick} maxPick={maxParty} size="md" />
-        <StripKey taken={dep.seatsTaken} held={othersHeld} selected={size} free={free} className="mt-3" />
+        <BoletoStrip capacity={dep.capacity} taken={dep.seatsTaken} held={othersHeld} selected={size} size="md" />
       </div>
 
       <div className="min-h-5">

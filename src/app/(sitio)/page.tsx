@@ -1,20 +1,16 @@
-import { Crew } from "@/components/site/home/crew";
 import { Faq } from "@/components/site/home/faq";
-import { Hero } from "@/components/site/home/hero";
-import { Itinerary } from "@/components/site/home/itinerary";
-import { RoutePlate } from "@/components/site/home/route-plate";
-import { TourMenu } from "@/components/site/home/tour-menu";
+import { HomeMap } from "@/components/site/home/home-map";
+import { NextDepartures } from "@/components/site/home/next-departures";
 import { VisitCard } from "@/components/site/home/visit-card";
 
+// Home: the adventures on the 3D map first, then the next departures with
+// their seats, the questions people ask and how to reach Wilber.
 export default function HomePage() {
   return (
     <>
-      <Hero />
-      <TourMenu />
-      <RoutePlate />
-      <Itinerary />
+      <HomeMap />
+      <NextDepartures />
       <Faq />
-      <Crew />
       <VisitCard />
     </>
   );

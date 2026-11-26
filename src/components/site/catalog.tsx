@@ -6,7 +6,6 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { BoletoStrip } from "@/components/booking/boleto-strip";
-import { NumberTicker } from "@/components/motion/number-ticker";
 import { LiquidTabBar } from "@/components/nav/liquid-tabbar";
 import { Button } from "@/components/ui/button";
 import { DIFFICULTY_LABEL, DIFFICULTY_NOTE, DIFFICULTY_ORDER } from "@/content/catalog";
@@ -199,10 +198,7 @@ function CatalogRow({
             <span className="font-semibold">
               Próxima salida {formatDayShort(next.startsAt)}, {formatTime(next.startsAt)}
             </span>
-            <BoletoStrip size="sm" capacity={next.capacity} taken={next.seatsTaken} held={held} className="[&>div]:flex-nowrap [&>div]:pt-0" />
-            <span className={next.left <= 3 ? "font-bold" : undefined}>
-              <NumberTicker value={next.left} /> de {next.capacity} libres
-            </span>
+            <BoletoStrip size="sm" capacity={next.capacity} taken={next.seatsTaken} held={held} className="w-40" />
           </>
         ) : (
           <span className="font-semibold">Sin salidas con cupos por ahora.</span>
