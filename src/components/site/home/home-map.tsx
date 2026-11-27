@@ -5,37 +5,61 @@ import { useState } from "react";
 import { BoletoStrip, seatsSentence } from "@/components/booking/boleto-strip";
 import { useMedia } from "@/components/booking/use-media";
 import { TerrainMap } from "@/components/map";
+import { LiquidTabBar } from "@/components/nav/liquid-tabbar";
 import { ButtonLink } from "@/components/ui/button";
-import { DIFFICULTY_LABEL } from "@/content/catalog";
+import { DIFFICULTY_LABEL, DIFFICULTY_ORDER } from "@/content/catalog";
 import { PHOTO_CREDITS } from "@/content/photo-credits";
 import { formatDayShort, formatDuration, formatKm, formatTime, formatUsd } from "@/lib/domain/format";
-import type { Tour } from "@/lib/domain/types";
+import type { Difficulty, Tour } from "@/lib/domain/types";
 import { useNextDepartures, useTours, type DepartureView } from "@/lib/sim/hooks";
 import { cn } from "@/lib/utils";
 
-// Home, first screen: every adventure on the 3D relief of El Salvador. Pick one
-// (its button above the map, or its route on the map) and the camera flies to
-// it; its card says what it is, when it leaves next and how many seats are left.
+// Home, first screen: every adventure on the 3D relief of El Salvador, with the
+// difficulty filter above it. Pick one (its button above the map, or its route
+// on the map) and the camera flies to it; its card says what it is, when it
+// leaves next and how many seats are left.
 
 const CARD_WIDTH = 368;
+
+type Filter = "todas" | Difficulty;
+const FILTERS = [{ id: "todas", label: "Todas" }, ...DIFFICULTY_ORDER.map((d) => ({ id: d, label: DIFFICULTY_LABEL[d] }))];
 
 export function HomeMap() {
   const tours = useTours();
   const next = useNextDepartures();
   const desktop = useMedia("(min-width: 1024px)");
+  const [difficulty, setDifficulty] = useState<Filter>("todas");
   const [focus, setFocus] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
-  const tour = tours.find((t) => t.id === focus) ?? null;
+  const visible = difficulty === "todas" ? tours : tours.filter((t) => t.difficulty === difficulty);
+  const tour = visible.find((t) => t.id === focus) ?? null;
+  const filterBy = (f: Filter) => {
+    setDifficulty(f);
+    // The chosen adventure leaves with its difficulty; the map then frames the rest.
+    if (focus && f !== "todas" && tours.find((t) => t.id === focus)?.difficulty !== f) setFocus(null);
+  };
   const card = tour ? <TourPick key={tour.id} tour={tour} dep={next?.[tour.id]} loading={next === null} compact={!desktop} /> : null;
 
   return (
     <section aria-labelledby="inicio-titulo" className="field-ink pb-[var(--section-gap)]">
       <div className="mx-auto max-w-[1520px] px-[var(--gutter)] pt-4 md:pt-8">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-          <h1 id="inicio-titulo" className="font-display text-[clamp(2.4rem,4.6vw,4.25rem)] font-bold uppercase leading-[0.9] tracking-[-0.01em]">
-            Tours de aventura en El Salvador
-          </h1>
-          <p className="max-w-[40ch] text-body leading-snug lg:pb-1">Elegí una aventura para ver su ruta en 3D, las fechas y los cupos libres.</p>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+          <div>
+            <h1 id="inicio-titulo" className="font-display text-[clamp(2.4rem,4.6vw,4.25rem)] font-bold uppercase leading-[0.9] tracking-[-0.01em]">
+              Tours de aventura en El Salvador
+            </h1>
+            <p className="mt-3 max-w-[52ch] text-body leading-snug">Elegí una aventura para ver su ruta en 3D, las fechas y los cupos libres.</p>
+          </div>
+          <div className="w-full lg:w-[34rem] lg:shrink-0">
+            <LiquidTabBar
+              variant="segmented"
+              tabs={FILTERS}
+              activeId={difficulty}
+              onSelect={(id) => filterBy(id as Filter)}
+              ariaLabel="Dificultad"
+              className="w-full [&_.lg-inner]:grid-cols-[repeat(5,auto)]! [&_.lg-inner]:justify-between! [&_.lg-item]:px-1! [&_.lg-item]:text-[14px]! sm:[&_.lg-item]:text-[16px]!"
+            />
+          </div>
         </div>
 
         <div
@@ -46,7 +70,7 @@ export function HomeMap() {
           <Chip active={focus === null} onClick={() => setFocus(null)}>
             Todas
           </Chip>
-          {tours.map((t) => (
+          {visible.map((t) => (
             <Chip key={t.id} active={focus === t.id} onClick={() => setFocus(t.id)} onHover={(on) => setHover(on ? t.id : null)}>
               {t.shortName}
               <span className="tabular opacity-70">{formatUsd(t.priceUsd)}</span>
@@ -56,7 +80,7 @@ export function HomeMap() {
 
         <div className="relative mt-3 h-[52svh] min-h-[340px] lg:h-[max(520px,calc(100svh-16rem))] lg:max-h-[820px]">
           <TerrainMap
-            tours={tours}
+            tours={visible}
             variant="card"
             focusTourId={focus ?? undefined}
             onSelectTour={setFocus}

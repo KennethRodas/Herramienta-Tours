@@ -124,7 +124,7 @@ export interface ActionOutcome {
   code?: string;
 }
 
-export async function runAction(name: string, args: unknown[], viewer: Viewer): Promise<ActionOutcome> {
+export async function runAction(name: string, args: unknown[], viewer: Viewer, site: string): Promise<ActionOutcome> {
   if (!(viewer.admin ? ADMIN : PUBLIC).has(name)) {
     if (!viewer.admin && ADMIN.has(name)) throw new HttpError(403, "Solo desde el panel de Wilber.");
     throw new HttpError(400, "Acción no disponible.");
@@ -151,6 +151,16 @@ export async function runAction(name: string, args: unknown[], viewer: Viewer): 
       // One code every 30 seconds per number: each one is a real WhatsApp.
       if (last && Date.parse(last.expiresAt) - 10 * 60_000 > Date.now() - 30_000) throw new HttpError(429, "Esperá unos segundos para pedir otro código.");
       const r = await sim.requestLoginCode(phone);
+      const sent = await dispatchOnce(site, (m) => m.kind === "codigo" && m.to === phone);
+      const failed = sent.find((x) => !x.ok);
+      if (failed) {
+        throw new HttpError(
+          502,
+          failed.status === 403
+            ? "WhatsApp no te dejó recibir el código: este número de prueba solo escribe a números registrados. Pedile a Wilber que agregue el tuyo."
+            : "No pudimos mandarte el código por WhatsApp. Intentá de nuevo en un momento.",
+        );
+      }
       return { result: { phone: r.phone, expiresAt: r.expiresAt } };
     }
     case "verifyLoginCode": {
@@ -203,18 +213,29 @@ let dispatching: Promise<number> | null = null;
 
 /** Sends every queued message that has a real recipient; the rest are marked simulated. */
 export function dispatchQueued(siteUrl: string): Promise<number> {
-  dispatching ??= dispatchOnce(siteUrl).finally(() => {
-    dispatching = null;
-  });
+  dispatching ??= dispatchOnce(siteUrl)
+    .then((results) => results.filter((r) => r.ok).length)
+    .finally(() => {
+      dispatching = null;
+    });
   return dispatching;
 }
 
-async function dispatchOnce(siteUrl: string): Promise<number> {
+interface SendResult {
+  id: string;
+  ok: boolean;
+  /** HTTP status from Kapso; 403 on the sandbox means the number is not an active tester. */
+  status?: number;
+}
+
+/** Sends the queued messages (all, or those matching `only`) and reports each one. */
+async function dispatchOnce(siteUrl: string, only?: (m: Message) => boolean): Promise<SendResult[]> {
   const now = Date.now();
   // A message claimed by a request that died stays "enviando": retry it after 3 minutes.
-  const ready = (m: Message) => m.status === "en_cola" || (m.status === "enviando" && now - Date.parse(m.createdAt) > 3 * 60_000);
+  const ready = (m: Message) =>
+    (m.status === "en_cola" || (m.status === "enviando" && now - Date.parse(m.createdAt) > 3 * 60_000)) && (!only || only(m));
   const { state } = await currentShared();
-  if (!state.messages.some(ready)) return 0;
+  if (!state.messages.some(ready)) return [];
 
   const claimed = await serverCommit((d) => {
     const out: Outgoing[] = [];
@@ -240,15 +261,15 @@ async function dispatchOnce(siteUrl: string): Promise<number> {
     }
     return out;
   });
-  if (!claimed.length) return 0;
+  if (!claimed.length) return [];
 
-  const results = await Promise.all(
+  const results: SendResult[] = await Promise.all(
     claimed.map(async (o) => {
       try {
         if (o.message.channel === "whatsapp") {
           const r = await sendWhatsApp({ to: o.to, body: o.message.body, buttons: o.message.buttons, location: o.message.location });
           if (!r.ok) console.warn("kapso:", o.message.kind, r.status, r.error);
-          return { id: o.message.id, ok: r.ok };
+          return { id: o.message.id, ok: r.ok, status: r.status };
         }
         const mail = await renderEmail(o.message.kind as EmailKind, { booking: o.booking, departure: o.departure, digest: o.digest, siteUrl });
         const r = await sendEmail({ to: o.to, subject: mail.subject, html: mail.html, text: mail.text });
@@ -269,7 +290,7 @@ async function dispatchOnce(siteUrl: string): Promise<number> {
       m.real = r.ok;
     }
   });
-  return results.filter((r) => r.ok).length;
+  return results;
 }
 
 // ---------------------------------------------------------------------------

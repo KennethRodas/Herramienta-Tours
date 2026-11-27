@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const viewer = viewerFrom(req);
   const site = siteUrlFromRequest(req);
   try {
-    const outcome = await runAction(body.name, (body.args as unknown[] | undefined) ?? [], viewer);
+    const outcome = await runAction(body.name, (body.args as unknown[] | undefined) ?? [], viewer, site);
     after(() => dispatchQueued(site).catch((e) => console.warn("dispatch:", (e as Error).message)));
     const { state } = await currentShared();
     const seen = {
